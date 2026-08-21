@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-2xl mx-auto mt-8">
+  <div class="bg-gradient-to-br from-slate-800/80 to-slate-900 p-8 rounded-3xl border border-slate-700/50 shadow-2xl backdrop-blur-xl relative overflow-hidden">
+    <!-- Decorative glow -->
+    <div class="absolute -top-20 -right-20 w-64 h-64 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
+    <div class="flex items-center gap-4 mb-8">
+      <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-500 to-cyan-500 flex items-center justify-center text-2xl shadow-lg shadow-indigo-500/30">👨‍👩‍👦</div>
+      <div>
+        <h1 class="text-2xl font-black text-white">Parent Insights Portal</h1>
+        <p class="text-sm font-bold text-indigo-400">Real-time update on your child's progress</p>
+      </div>
+    </div>
+
+    <div id="insight-card" class="bg-slate-900/50 p-6 rounded-2xl border border-slate-700/50">
+      <p class="text-center text-slate-400 animate-pulse font-bold">Connecting to database...</p>
+    </div>
+  </div>
+</div>
+
+<script>
+  async function loadInsights() {
+    const res = await fetch('/api/parent-insights');
+    const data = await res.json();
+    const div = document.getElementById('insight-card');
+
+    if(!data.student_name) return div.innerHTML = "<p class='text-center text-slate-400 font-bold'>No recent activity found for your child.</p>";
+
+    const perc = Math.round((data.score / data.total_questions) * 100);
+    const status = perc >= 80 ? '<span class="text-emerald-400">Excelling</span>' : '<span class="text-amber-400">Needs Review</span>';
+
+    div.innerHTML = `
+      <div class="space-y-6">
+        <div>
+          <p class="text-[10px] uppercase font-black text-slate-500 tracking-widest mb-1">Latest Session</p>
+          <p class="text-lg text-slate-300 font-medium"><strong>${data.student_name}</strong> just completed <strong class="text-white">${data.chapter}</strong> in <strong class="text-white">${data.subject}</strong>.</p>
+        </div>
+        
+        <div class="grid grid-cols-2 gap-4">
+          <div class="p-4 bg-slate-800 rounded-xl border border-slate-700">
+            <p class="text-[10px] uppercase font-black text-slate-500 tracking-widest">Score</p>
+            <p class="text-2xl font-black text-white">${data.score}/${data.total_questions} <span class="text-sm font-medium text-slate-400">(${perc}%)</span></p>
+          </div>
+          <div class="p-4 bg-slate-800 rounded-xl border border-slate-700">
+            <p class="text-[10px] uppercase font-black text-slate-500 tracking-widest">Status</p>
+            <p class="text-2xl font-black">${status}</p>
+          </div>
+        </div>
+
+        <div class="p-4 bg-indigo-900/30 border border-indigo-500/30 rounded-xl">
+          <p class="text-xs font-black text-indigo-400 uppercase tracking-widest mb-2">💡 How to help tonight</p>
+          <p class="text-sm text-indigo-100 font-medium">Ask ${data.student_name} to explain what they learned about <strong>${data.chapter}</strong> in their own words.</p>
+        </div>
+      </div>
+    `;
+  }
+  loadInsights();
+</script>
+{% endblock %}

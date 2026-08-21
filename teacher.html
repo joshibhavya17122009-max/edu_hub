@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-6xl mx-auto space-y-6">
+  <div class="flex justify-between items-center bg-slate-800/50 p-6 rounded-3xl border border-slate-700/50 backdrop-blur-sm">
+    <div><h1 class="text-2xl font-black text-white">Educator Command Center</h1></div>
+    <a href="/live" class="px-5 py-2.5 bg-rose-600 hover:bg-rose-500 text-white font-bold rounded-xl shadow-lg shadow-rose-600/20 transition-all flex items-center gap-2"><span>🔴</span> Host Live Class</a>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <!-- Chart -->
+    <div class="lg:col-span-2 bg-slate-800/50 p-6 rounded-3xl border border-slate-700/50 shadow-xl backdrop-blur-sm">
+      <h2 class="text-lg font-black text-white mb-4">Class Performance Curve</h2>
+      <div class="h-64 relative"><canvas id="chart"></canvas></div>
+    </div>
+
+    <!-- Upload Form -->
+    <div class="bg-slate-800/50 p-6 rounded-3xl border border-slate-700/50 shadow-xl backdrop-blur-sm">
+      <h2 class="text-lg font-black text-white mb-1">📤 Upload Material</h2>
+      <p class="text-xs text-slate-400 mb-6">Share notes instantly with your class</p>
+      <form id="upload" class="space-y-4">
+        <input type="text" id="title" placeholder="Document Title" required class="w-full bg-slate-900/50 border border-slate-700 rounded-xl p-3 text-sm text-white focus:ring-2 focus:ring-indigo-500 outline-none">
+        <input type="text" id="subject" placeholder="Subject (e.g., Science)" required class="w-full bg-slate-900/50 border border-slate-700 rounded-xl p-3 text-sm text-white focus:ring-2 focus:ring-indigo-500 outline-none">
+        <input type="file" id="file" required class="w-full text-xs text-slate-400 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:font-bold file:bg-indigo-600 file:text-white hover:file:bg-indigo-500">
+        <button type="submit" class="w-full py-3 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl transition-all shadow-lg shadow-indigo-600/20">Upload to Class</button>
+      </form>
+      <div id="status" class="mt-4 text-xs font-bold text-center"></div>
+    </div>
+  </div>
+
+  <!-- Table -->
+  <div class="bg-slate-800/50 rounded-3xl border border-slate-700/50 overflow-hidden shadow-xl backdrop-blur-sm">
+    <table class="w-full text-left text-sm text-slate-300">
+      <thead class="bg-slate-900/80 text-[10px] uppercase font-black tracking-widest text-slate-400">
+        <tr><th class="p-5">Student</th><th class="p-5">Subject/Chapter</th><th class="p-5">Score</th><th class="p-5">XP</th></tr>
+      </thead>
+      <tbody id="tbody" class="divide-y divide-slate-700/50"></tbody>
+    </table>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+  async function loadData() {
+    const res = await fetch('/api/teacher-analytics');
+    const data = await res.json();
+    
+    document.getElementById('tbody').innerHTML = data.map(r => `
+      <tr class="hover:bg-slate-700/20 transition">
+        <td class="p-5 font-bold text-white">${r.student_name}</td>
+        <td class="p-5 text-slate-400">${r.subject} • ${r.chapter}</td>
+        <td class="p-5 font-bold ${r.score >= 3 ? 'text-emerald-400' : 'text-amber-400'}">${r.score}/${r.total_questions}</td>
+        <td class="p-5 text-indigo-400 font-bold">+${r.xp_earned}</td>
+      </tr>
+    `).join('');
+
+    new Chart(document.getElementById('chart'), {
+      type: 'bar',
+      data: { labels: data.map(d=>d.student_name), datasets: [{ label: 'Score', data: data.map(d=>d.score), backgroundColor: '#6366f1', borderRadius: 6 }] },
+      options: { responsive: true, maintainAspectRatio: false, scales: { y: { max: 5, grid: {color: '#334155'} }, x: { grid: {display: false} } } }
+    });
+  }
+
+  document.getElementById('upload').onsubmit = async (e) => {
+    e.preventDefault();
+    const fd = new FormData();
+    fd.append('file', document.getElementById('file').files[0]);
+    fd.append('title', document.getElementById('title').value);
+    fd.append('subject', document.getElementById('subject').value);
+    
+    const res = await fetch('/api/upload-material', { method: 'POST', body: fd });
+    document.getElementById('status').innerText = (await res.json()).message;
+    document.getElementById('status').className = "mt-4 p-3 rounded-xl text-center text-xs font-bold bg-emerald-900/50 text-emerald-400 border border-emerald-500/50";
+    e.target.reset();
+  };
+
+  loadData();
+</script>
+{% endblock %}

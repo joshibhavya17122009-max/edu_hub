@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-4xl mx-auto space-y-6">
+  <!-- Gamified Headers -->
+  <div class="grid grid-cols-3 gap-4">
+    <div class="bg-gradient-to-br from-indigo-900/50 to-slate-800 p-5 rounded-3xl border border-indigo-500/30 flex items-center justify-between shadow-lg shadow-indigo-900/20">
+      <div><p class="text-[10px] text-indigo-300 uppercase font-black tracking-widest">Total XP</p><p id="xp" class="text-3xl font-black text-white mt-1">{{ current_user.xp }}</p></div>
+      <div class="w-12 h-12 rounded-full bg-indigo-500/20 flex items-center justify-center text-2xl border border-indigo-500/30">⭐</div>
+    </div>
+    <div class="bg-gradient-to-br from-amber-900/50 to-slate-800 p-5 rounded-3xl border border-amber-500/30 flex items-center justify-between shadow-lg shadow-amber-900/20">
+      <div><p class="text-[10px] text-amber-300 uppercase font-black tracking-widest">Streak</p><p class="text-3xl font-black text-white mt-1">{{ current_user.streak }}</p></div>
+      <div class="w-12 h-12 rounded-full bg-amber-500/20 flex items-center justify-center text-2xl border border-amber-500/30">🔥</div>
+    </div>
+    <div class="bg-gradient-to-br from-emerald-900/50 to-slate-800 p-5 rounded-3xl border border-emerald-500/30 flex items-center justify-between shadow-lg shadow-emerald-900/20">
+      <div><p class="text-[10px] text-emerald-300 uppercase font-black tracking-widest">Rank</p><p class="text-3xl font-black text-white mt-1">Silver</p></div>
+      <div class="w-12 h-12 rounded-full bg-emerald-500/20 flex items-center justify-center text-2xl border border-emerald-500/30">🛡️</div>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+    <!-- Quiz Module -->
+    <div class="bg-slate-800/50 p-6 rounded-3xl border border-slate-700/50 shadow-xl backdrop-blur-sm">
+      <div class="mb-6 flex justify-between items-start">
+        <div><span class="text-xs font-black text-indigo-400 uppercase tracking-wider">Science • Ch 3</span><h2 class="text-2xl font-black text-white mt-1">Photosynthesis</h2></div>
+        <span class="bg-emerald-500/20 text-emerald-300 text-xs font-bold px-3 py-1 rounded-full border border-emerald-500/30">+100 XP</span>
+      </div>
+      <div id="quiz-card" class="space-y-4">
+        <p class="text-sm font-bold text-slate-400">Question <span id="q-num">1</span> of 2</p>
+        <p id="question" class="text-lg font-bold text-white mb-4"></p>
+        <div id="options" class="space-y-3"></div>
+      </div>
+      <div id="feedback" class="hidden mt-4 p-4 rounded-xl text-center font-bold text-sm"></div>
+    </div>
+
+    <!-- Materials Module -->
+    <div class="bg-slate-800/50 p-6 rounded-3xl border border-slate-700/50 shadow-xl backdrop-blur-sm">
+      <h2 class="text-xl font-black text-white mb-1">📚 Class Library</h2>
+      <p class="text-xs text-slate-400 mb-6">Download notes from your teachers</p>
+      <div id="materials-list" class="space-y-3"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const qs = [
+    { q: "What pigment absorbs sunlight in plants?", opts: ["Carotenoid", "Chlorophyll", "Xanthophyll"], ans: 1 },
+    { q: "Where does photosynthesis occur?", opts: ["Nucleus", "Chloroplast", "Ribosome"], ans: 1 }
+  ];
+  let curQ = 0, score = 0, xp = parseInt('{{ current_user.xp }}');
+
+  function loadQ() {
+    if(curQ >= qs.length) return endQuiz();
+    document.getElementById('q-num').innerText = curQ + 1;
+    document.getElementById('question').innerText = qs[curQ].q;
+    const optsDiv = document.getElementById('options');
+    optsDiv.innerHTML = '';
+    qs[curQ].opts.forEach((opt, i) => {
+      const btn = document.createElement('button');
+      btn.className = "w-full p-4 rounded-xl bg-slate-900/50 hover:bg-indigo-600/20 border border-slate-700 hover:border-indigo-500 text-left text-sm font-bold text-slate-200 transition-all";
+      btn.innerText = opt;
+      btn.onclick = () => checkAns(i);
+      optsDiv.appendChild(btn);
+    });
+  }
+
+  function checkAns(idx) {
+    const fb = document.getElementById('feedback');
+    fb.className = "mt-4 p-4 rounded-xl text-center font-bold text-sm border";
+    if(idx === qs[curQ].ans) {
+      score++; xp += 50;
+      document.getElementById('xp').innerText = xp;
+      fb.classList.add('bg-emerald-900/50', 'text-emerald-400', 'border-emerald-500/50');
+      fb.innerText = "🎉 Correct! +50 XP";
+    } else {
+      fb.classList.add('bg-rose-900/50', 'text-rose-400', 'border-rose-500/50');
+      fb.innerText = "❌ Incorrect. Keep trying!";
+    }
+    curQ++;
+    setTimeout(() => { fb.classList.add('hidden'); loadQ(); }, 1500);
+  }
+
+  async function endQuiz() {
+    document.getElementById('quiz-card').innerHTML = `<div class="text-center py-8"><div class="text-5xl mb-4">🏆</div><h3 class="text-2xl font-black text-white">Quest Complete!</h3><p class="text-slate-400 mt-2">Score: ${score}/${qs.length}</p></div>`;
+    await fetch('/api/submit-quiz', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({subject: 'Science', chapter: 'Photosynthesis', score: score, total_questions: qs.length, xp_earned: score * 50})
+    });
+  }
+
+  async function loadMaterials() {
+    const res = await fetch('/api/materials');
+    const data = await res.json();
+    const div = document.getElementById('materials-list');
+    if(!data.length) return div.innerHTML = "<p class='text-sm text-slate-500'>No notes available yet.</p>";
+    div.innerHTML = data.map(m => `
+      <div class="p-4 bg-slate-900/50 rounded-2xl border border-slate-700 flex justify-between items-center group hover:border-indigo-500/50 transition">
+        <div><p class="font-bold text-white text-sm">${m.title}</p><p class="text-[10px] text-slate-400 uppercase tracking-wider mt-1">${m.subject} • ${m.teacher_name}</p></div>
+        <a href="/uploads/${m.file_path}" download class="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center hover:bg-indigo-600 transition text-white">⬇️</a>
+      </div>
+    `).join('');
+  }
+
+  loadQ(); loadMaterials();
+</script>
+{% endblock %}

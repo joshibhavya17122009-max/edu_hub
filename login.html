@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-md mx-auto mt-12">
+  <div class="bg-slate-800/50 backdrop-blur-xl p-8 rounded-3xl border border-slate-700/50 shadow-2xl">
+    <div class="text-center mb-8">
+      <h2 class="text-3xl font-black text-white mb-2">Welcome Back</h2>
+      <p class="text-slate-400 text-sm">Sign in to continue learning</p>
+    </div>
+    
+    <div class="mb-6 p-4 bg-indigo-900/30 rounded-2xl border border-indigo-500/20 text-xs text-indigo-200">
+      <p class="font-bold mb-1 text-indigo-400">🧪 Demo Accounts (Password: password123)</p>
+      <ul class="space-y-1">
+        <li>Student: student@eduhub.com</li>
+        <li>Teacher: teacher@eduhub.com</li>
+        <li>Parent: parent@eduhub.com</li>
+      </ul>
+    </div>
+
+    <form method="POST" action="/login" class="space-y-5">
+      <div>
+        <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Email</label>
+        <input type="email" name="email" required class="w-full bg-slate-900/50 border border-slate-700 rounded-xl p-3.5 text-white focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition">
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Password</label>
+        <input type="password" name="password" required class="w-full bg-slate-900/50 border border-slate-700 rounded-xl p-3.5 text-white focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition">
+      </div>
+      <button type="submit" class="w-full py-4 bg-gradient-to-r from-indigo-600 to-cyan-600 hover:from-indigo-500 hover:to-cyan-500 text-white font-black rounded-xl shadow-lg shadow-indigo-500/25 transition-all transform hover:-translate-y-0.5">Sign In</button>
+    </form>
+  </div>
+</div>
+{% endblock %}
